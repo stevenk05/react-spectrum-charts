@@ -212,8 +212,16 @@ export const getLegendOpacity = (options: LegendSpecOptions, userMeta: UserMeta)
 };
 
 const getLegendDescriptionEncoding = (descriptions: LegendDescription[] | undefined, name: string) => {
-  if (descriptions?.length) {
-    return { signal: `inspectDatum(datum, '${name}')` };
+  const describedSeries = descriptions?.filter(({ description }) => description).map(({ seriesName }) => seriesName);
+  if (describedSeries?.length) {
+    // Entries without a description get no tooltip, so no empty tooltip box is shown for them.
+    return [
+      {
+        test: `indexof(${JSON.stringify(describedSeries)}, datum.value) >= 0`,
+        signal: `inspectDatum(datum, '${name}')`,
+      },
+      { value: null },
+    ];
   }
   return undefined;
 };

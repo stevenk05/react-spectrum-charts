@@ -102,7 +102,10 @@ const defaultDescriptionLegendEncoding: LegendEncode = {
     interactive: true,
     update: {
       fill: { value: 'transparent' },
-      tooltip: { signal: "inspectDatum(datum, 'legend0')" },
+      tooltip: [
+        { test: 'indexof(["test"], datum.value) >= 0', signal: "inspectDatum(datum, 'legend0')" },
+        { value: null },
+      ],
     },
   },
   labels: { update: { ...hiddenSeriesLabelUpdateEncoding, opacity: defaultOpacityEncoding } },
@@ -201,6 +204,30 @@ describe('addLegend()', () => {
         signals: [...defaultSignals, defaultLegendLabelsSignal],
         legends: [{ ...defaultLegend, encode: defaultDescriptionLegendEncoding }],
       });
+    });
+
+    test('descriptions for only some entries, should add a tooltip only for those entries', () => {
+      const legendSpec = addLegend(defaultSpec, {
+        descriptions: [
+          { seriesName: 'Chrome', description: 'Chromium-based desktop and mobile' },
+          { seriesName: 'Safari', description: '' },
+          { seriesName: 'Other', description: 'Browsers under 1% share' },
+        ],
+      });
+
+      expect(legendSpec.legends?.[0].encode?.entries?.update?.tooltip).toStrictEqual([
+        {
+          test: 'indexof(["Chrome","Other"], datum.value) >= 0',
+          signal: "inspectDatum(datum, 'legend0')",
+        },
+        { value: null },
+      ]);
+    });
+
+    test('descriptions without any text, should not add a tooltip', () => {
+      const legendSpec = addLegend(defaultSpec, { descriptions: [{ seriesName: 'test', description: '' }] });
+
+      expect(legendSpec.legends?.[0].encode?.entries?.update?.tooltip).toBeUndefined();
     });
 
     test('highlight, should add encoding', () => {
